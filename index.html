@@ -1,0 +1,1861 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="description" content="TETRIS PERI Edition — Modern Tetris with PERI brand design">
+<meta name="theme-color" content="#FFC300">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TETRIS PERI">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>TETRIS · PERI Edition</title>
+<style>
+  /* ============================================================
+     PERI DESIGN DNA v2 — TOKENS
+     White-dominant · 0 radius · No shadows/gradients
+     ============================================================ */
+  :root {
+    /* Brand */
+    --peri-yellow: #FFC300;
+    --peri-red:    #DC0032;
+    /* Grey scale */
+    --peri-grey-100: #333333;
+    --peri-grey-90:  #444444;
+    --peri-grey-60:  #7F7F7F;
+    --peri-grey-40:  #999999;
+    --peri-grey-30:  #B2B2B2;
+    --peri-grey-20:  #D2D2D2;
+    --peri-grey-10:  #E9E9E9;
+    --peri-white:    #FFFFFF;
+    /* Semantic */
+    --peri-ink:      var(--peri-grey-100);
+    --peri-ink-soft: var(--peri-grey-60);
+    --peri-bg:       var(--peri-white);
+    --peri-rule:     var(--peri-grey-20);
+    --peri-radius:   0px;
+    --peri-bracket:  10px;
+    /* Typography */
+    --peri-font-display: "Univers LT CYR", Univers, Arial, "Helvetica Neue", sans-serif;
+    --peri-font-body: Roboto, Arial, "Helvetica Neue", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: var(--peri-bg);
+    color: var(--peri-ink);
+    font-family: var(--peri-font-body);
+    font-weight: 400;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .app {
+    width: 100vw; height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .stage {
+    display: grid;
+    grid-template-columns: 200px auto 240px;
+    gap: 24px;
+    align-items: start;
+  }
+
+  /* ============================================================
+     TYPOGRAPHY (PERI scale)
+     ============================================================ */
+  .peri-eyebrow {
+    font-family: var(--peri-font-body);
+    font-weight: 700;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--peri-ink-soft);
+  }
+  .peri-h1 {
+    font-family: var(--peri-font-display);
+    font-weight: 700;
+    font-size: 56px;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: var(--peri-ink);
+  }
+  .peri-h1 em {
+    color: var(--peri-red);
+    font-style: normal;
+  }
+  .peri-h3 {
+    font-family: var(--peri-font-display);
+    font-weight: 700;
+    font-size: 18px;
+    line-height: 1.2;
+    color: var(--peri-ink);
+  }
+  .peri-small {
+    font-size: 12px;
+    color: var(--peri-ink-soft);
+  }
+
+  /* ============================================================
+     PANEL — square corners, hairline border, no shadow
+     ============================================================ */
+  .panel {
+    background: var(--peri-white);
+    border: 1px solid var(--peri-rule);
+    border-radius: var(--peri-radius);
+    padding: 20px;
+    position: relative;
+  }
+  /* L-bracket motif on key panels */
+  .panel--bracket {
+    padding-left: 26px;
+  }
+  .panel--bracket::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: var(--peri-bracket);
+    background: var(--peri-yellow);
+  }
+  .panel-eyebrow {
+    font-family: var(--peri-font-body);
+    font-weight: 700;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--peri-ink-soft);
+    margin-bottom: 14px;
+  }
+
+  /* ============================================================
+     STATS
+     ============================================================ */
+  .stat-row {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--peri-rule);
+  }
+  .stat-row:last-child { border-bottom: none; }
+  .stat-label {
+    font-size: 11px;
+    color: var(--peri-ink-soft);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .stat-val {
+    font-family: var(--peri-font-display);
+    font-weight: 700;
+    font-size: 22px;
+    color: var(--peri-ink);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+  .stat-val--accent { color: var(--peri-red); font-weight: 900; }
+
+  /* ============================================================
+     TITLE BLOCK with L-bracket
+     ============================================================ */
+  .title-block {
+    margin-bottom: 16px;
+    position: relative;
+    padding-left: 26px;
+  }
+  .title-block::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: var(--peri-bracket);
+    background: var(--peri-yellow);
+  }
+  .title-row {
+    display: flex; align-items: center; gap: 16px;
+  }
+  .peri-logo {
+    height: 38px; width: auto; flex-shrink: 0;
+  }
+  .title-eyebrow {
+    font-family: var(--peri-font-body);
+    font-weight: 700;
+    font-size: 11px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--peri-ink-soft);
+    margin-bottom: 6px;
+  }
+  .title-text {
+    font-family: var(--peri-font-display);
+    font-weight: 900;
+    font-size: 36px;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    color: var(--peri-ink);
+  }
+  .title-text em {
+    color: var(--peri-red);
+    font-style: normal;
+  }
+
+  /* ============================================================
+     BOARD — Tricolor frame (Yellow left / Red right / Grey top-bottom)
+     ============================================================ */
+  .board-wrap {
+    position: relative;
+    border-radius: var(--peri-radius);
+    background: var(--peri-grey-100);   /* shows as top/bottom 6px gray rules */
+    padding: 6px 10px;                  /* room for L/R color bars + T/B gray rules */
+    display: inline-block;
+    overflow: hidden;
+    line-height: 0;
+  }
+  /* Left vertical bar — PERI Yellow */
+  .board-wrap::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 6px; bottom: 6px;
+    width: 10px;
+    background: var(--peri-yellow);
+    z-index: 5;
+  }
+  /* Right vertical bar — PERI Red */
+  .board-wrap::after {
+    content: "";
+    position: absolute;
+    right: 0; top: 6px; bottom: 6px;
+    width: 10px;
+    background: var(--peri-red);
+    z-index: 5;
+  }
+  #board {
+    display: block;
+    background:
+      linear-gradient(var(--peri-grey-20) 1px, transparent 1px) 0 0 / 100% calc(100% / 20),
+      linear-gradient(90deg, var(--peri-grey-20) 1px, transparent 1px) 0 0 / calc(100% / 10) 100%,
+      var(--peri-grey-10);
+  }
+
+  /* ============================================================
+     PREVIEWS (Hold / Next)
+     ============================================================ */
+  .preview-canvas {
+    display: block;
+    background: var(--peri-grey-10);
+    border: 1px solid var(--peri-rule);
+    border-radius: var(--peri-radius);
+    margin-bottom: 8px;
+    width: 100%;
+  }
+  .preview-canvas:last-child { margin-bottom: 0; }
+
+  /* ============================================================
+     CONTROLS LEGEND
+     ============================================================ */
+  .controls {
+    margin-top: 4px;
+    font-size: 11px;
+    line-height: 1.7;
+    color: var(--peri-ink-soft);
+  }
+  .controls .key {
+    display: inline-block;
+    background: var(--peri-white);
+    border: 1px solid var(--peri-grey-30);
+    color: var(--peri-ink);
+    border-radius: var(--peri-radius);
+    padding: 2px 7px;
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 10px;
+    margin-right: 3px;
+    font-weight: 700;
+  }
+  .controls .row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--peri-grey-10);
+  }
+  .controls .row:last-child { border-bottom: none; }
+
+  /* ============================================================
+     TOGGLE BUTTONS — square, uppercase
+     ============================================================ */
+  .toggles {
+    display: flex; gap: 8px; margin-top: 16px;
+  }
+  .toggle-btn {
+    flex: 1;
+    background: var(--peri-white);
+    border: 1px solid var(--peri-grey-30);
+    color: var(--peri-ink-soft);
+    padding: 10px 0;
+    border-radius: var(--peri-radius);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    cursor: pointer;
+    transition: all 0.12s;
+    font-weight: 700;
+    text-transform: uppercase;
+    font-family: var(--peri-font-body);
+  }
+  .toggle-btn.on {
+    color: var(--peri-ink);
+    border-color: var(--peri-ink);
+    background: var(--peri-yellow);
+  }
+  .toggle-btn:hover {
+    color: var(--peri-ink);
+    transform: translateY(-1px);
+  }
+
+  /* ============================================================
+     OVERLAY — White dominant pause/start screen
+     ============================================================ */
+  .overlay {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: rgba(255, 255, 255, 0.96);
+    z-index: 10;
+    padding: 32px;
+    transition: opacity 0.2s;
+  }
+  .overlay.hidden { opacity: 0; pointer-events: none; }
+  .hidden { display: none !important; }
+  .overlay-bracket {
+    position: absolute;
+    top: 32px; left: 32px;
+    width: 60px; height: 60px;
+    border-left: var(--peri-bracket) solid var(--peri-yellow);
+    border-bottom: var(--peri-bracket) solid var(--peri-yellow);
+  }
+  .overlay h2 {
+    font-family: var(--peri-font-display);
+    font-weight: 900;
+    font-size: 44px;
+    letter-spacing: -0.01em;
+    color: var(--peri-ink);
+    margin-bottom: 8px;
+    line-height: 1;
+  }
+  .overlay h2 em {
+    color: var(--peri-red);
+    font-style: normal;
+  }
+  .overlay p {
+    color: var(--peri-ink-soft);
+    font-size: 13px;
+    margin-bottom: 24px;
+    text-align: center;
+    line-height: 1.5;
+  }
+  .overlay p strong {
+    color: var(--peri-ink);
+    font-weight: 700;
+  }
+
+  /* ============================================================
+     BUTTONS — peri-btn (rectilinear, uppercase)
+     ============================================================ */
+  .btn-row { display: flex; gap: 10px; align-items: center; }
+  .peri-btn {
+    border: none;
+    border-radius: var(--peri-radius);
+    padding: 14px 28px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    cursor: pointer;
+    font-family: var(--peri-font-body);
+    transition: transform 0.1s, background 0.15s;
+  }
+  .peri-btn:hover { transform: translateY(-1px); }
+  .peri-btn--primary {
+    background: var(--peri-red);
+    color: var(--peri-white);
+  }
+  .peri-btn--primary:hover { background: #b8002a; }
+  .peri-btn--ghost {
+    background: var(--peri-white);
+    color: var(--peri-ink-soft);
+    border: 1px solid var(--peri-grey-30);
+  }
+  .peri-btn--ghost:hover {
+    color: var(--peri-ink);
+    border-color: var(--peri-ink);
+  }
+
+  /* ============================================================
+     FINAL STATS on game over
+     ============================================================ */
+  .final-stats {
+    display: flex; gap: 32px; margin-bottom: 24px;
+  }
+  .final-stats .item {
+    text-align: center;
+    border-top: 6px solid var(--peri-yellow);
+    padding-top: 12px;
+    min-width: 80px;
+  }
+  .final-stats .item:nth-child(2) { border-top-color: var(--peri-red); }
+  .final-stats .item:nth-child(3) { border-top-color: var(--peri-grey-100); }
+  .final-stats .v {
+    font-family: var(--peri-font-display);
+    font-size: 36px;
+    font-weight: 900;
+    color: var(--peri-ink);
+    line-height: 1;
+  }
+  .final-stats .l {
+    font-size: 10px;
+    color: var(--peri-ink-soft);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-top: 6px;
+  }
+
+  /* ============================================================
+     QUIZ MODAL — appears when level threshold crossed
+     ============================================================ */
+  .quiz-modal {
+    position: absolute; inset: 0;
+    background: rgba(255,255,255,0.97);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 20px;
+    z-index: 20;
+    overflow-y: auto;
+  }
+  .quiz-bracket {
+    position: absolute;
+    top: 14px; left: 14px;
+    width: 32px; height: 32px;
+    border-left: 6px solid var(--peri-yellow);
+    border-bottom: 6px solid var(--peri-yellow);
+  }
+  .quiz-eyebrow {
+    font-family: var(--peri-font-body);
+    font-weight: 700;
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--peri-red);
+    margin-bottom: 4px;
+  }
+  .quiz-eyebrow .lvl { color: var(--peri-ink); }
+  .quiz-title {
+    font-family: var(--peri-font-display);
+    font-weight: 900;
+    font-size: 22px;
+    color: var(--peri-ink);
+    margin-bottom: 12px;
+    line-height: 1.1;
+    text-align: center;
+  }
+  .quiz-title em { color: var(--peri-red); font-style: normal; }
+  .quiz-question {
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--peri-ink);
+    text-align: center;
+    margin-bottom: 16px;
+    padding: 0 6px;
+    font-weight: 400;
+  }
+  .quiz-options {
+    display: flex; flex-direction: column;
+    gap: 7px;
+    width: 100%;
+    max-width: 280px;
+  }
+  .quiz-option {
+    background: var(--peri-white);
+    border: 1px solid var(--peri-grey-30);
+    color: var(--peri-ink);
+    padding: 11px 14px;
+    text-align: left;
+    font-size: 13px;
+    font-family: var(--peri-font-body);
+    font-weight: 500;
+    cursor: pointer;
+    border-radius: 0;
+    transition: all 0.15s;
+  }
+  .quiz-option:hover {
+    border-color: var(--peri-ink);
+    background: var(--peri-grey-10);
+  }
+  .quiz-option .idx {
+    display: inline-block;
+    width: 18px; height: 18px;
+    line-height: 18px;
+    text-align: center;
+    background: var(--peri-grey-10);
+    color: var(--peri-ink-soft);
+    margin-right: 8px;
+    font-weight: 700;
+    font-size: 11px;
+  }
+  .quiz-option.correct {
+    background: #FFC300;
+    border-color: var(--peri-ink);
+    color: var(--peri-ink);
+    font-weight: 700;
+  }
+  .quiz-option.correct .idx { background: var(--peri-ink); color: var(--peri-yellow); }
+  .quiz-option.wrong {
+    background: var(--peri-red);
+    border-color: var(--peri-red);
+    color: var(--peri-white);
+    font-weight: 700;
+  }
+  .quiz-option.wrong .idx { background: var(--peri-white); color: var(--peri-red); }
+  .quiz-option.disabled { pointer-events: none; opacity: 0.6; }
+  .quiz-feedback {
+    font-size: 12px;
+    color: var(--peri-ink-soft);
+    margin-top: 10px;
+    min-height: 1.4em;
+    text-align: center;
+    line-height: 1.4;
+    max-width: 280px;
+  }
+  .quiz-feedback strong { color: var(--peri-ink); }
+
+  /* ============================================================
+     MASTER MODAL — Level 5 PERI Master certification
+     ============================================================ */
+  .master-modal {
+    position: absolute; inset: 0;
+    background: var(--peri-yellow);
+    z-index: 30;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 20px;
+    overflow: hidden;
+  }
+  #fireworks {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .master-content {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    width: 100%;
+    max-width: 320px;
+  }
+  .master-eyebrow {
+    font-family: var(--peri-font-body);
+    font-weight: 700;
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--peri-red);
+    margin-bottom: 6px;
+  }
+  .master-title {
+    font-family: var(--peri-font-display);
+    font-weight: 900;
+    font-size: 30px;
+    color: var(--peri-ink);
+    line-height: 1;
+    margin-bottom: 6px;
+    letter-spacing: -0.01em;
+  }
+  .master-title .star { color: var(--peri-red); }
+  .master-subtitle {
+    font-size: 12px;
+    color: var(--peri-grey-90);
+    margin-bottom: 18px;
+    letter-spacing: 0.05em;
+  }
+  .master-cert {
+    background: var(--peri-white);
+    border: 2px solid var(--peri-ink);
+    padding: 18px 16px;
+    margin-bottom: 18px;
+    text-align: center;
+    position: relative;
+  }
+  .master-cert::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 6px;
+    background: var(--peri-red);
+  }
+  .master-cert-label {
+    font-size: 9px;
+    color: var(--peri-ink-soft);
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .master-cert-name {
+    font-family: var(--peri-font-display);
+    font-weight: 900;
+    font-size: 20px;
+    color: var(--peri-red);
+    margin-bottom: 10px;
+    line-height: 1;
+  }
+  .master-cert-text {
+    font-size: 11px;
+    line-height: 1.6;
+    color: var(--peri-ink);
+  }
+  .master-cert-stamp {
+    margin-top: 10px;
+    display: inline-block;
+    border: 2px solid var(--peri-red);
+    padding: 4px 10px;
+    color: var(--peri-red);
+    font-weight: 700;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+  }
+
+  /* ============================================================
+     MOBILE — Android/iOS full-screen auto-fit
+     ============================================================ */
+  .mobile-controls { display: none; }
+  @media (max-width: 900px) {
+    html, body {
+      height: 100vh;
+      height: 100dvh;          /* dynamic viewport: handles mobile URL bar */
+      overflow: hidden;
+      position: fixed;
+      width: 100%;
+    }
+    .app {
+      padding: 6px;
+      padding-top: max(6px, env(safe-area-inset-top));
+      padding-bottom: max(6px, env(safe-area-inset-bottom));
+      padding-left: max(6px, env(safe-area-inset-left));
+      padding-right: max(6px, env(safe-area-inset-right));
+      align-items: stretch;
+      justify-content: stretch;
+      height: 100vh; height: 100dvh;
+    }
+    .stage {
+      display: grid;
+      grid-template-areas:
+        "title title title"
+        "hold  stats next"
+        "board board board"
+        "touch touch touch";
+      grid-template-rows: auto auto minmax(0, 1fr) auto;
+      grid-template-columns: 1.05fr 1.3fr 1.05fr;
+      gap: 6px;
+      width: 100%; height: 100%;
+      max-width: none;
+      overflow: hidden;
+    }
+    /* Flatten ALL container columns so children land on the grid directly.
+       (center-col was previously left as a grid item — that broke the layout
+       because title-block ended up nested inside center-col instead of in
+       the "title" grid area, pushing the board down to overlap touch pad.) */
+    .left-col, .right-col, .center-col { display: contents; }
+
+    /* Critical for grid items to shrink below content size */
+    .stage > * { min-width: 0; min-height: 0; }
+
+    /* Title — slim header */
+    .title-block {
+      grid-area: title;
+      margin: 0;
+      padding-left: 18px;
+    }
+    .title-block::before { width: 6px; }
+    .title-row { gap: 10px; }
+    .title-text { font-size: 18px; letter-spacing: 0; }
+    .peri-logo  { height: 22px; }
+    .title-eyebrow { font-size: 8px; letter-spacing: 0.18em; margin-bottom: 2px; }
+
+    /* Compact info panels */
+    .panel { padding: 6px 8px 6px 14px; margin-top: 0 !important; }
+    .panel--bracket { padding-left: 14px; }
+    .panel--bracket::before { width: 6px; }
+    .panel-eyebrow { font-size: 8px; margin-bottom: 4px; letter-spacing: 0.18em; }
+    .panel--hold     { grid-area: hold; }
+    .panel--stats    { grid-area: stats; }
+    .panel--next     { grid-area: next; }
+    .panel--controls { display: none; }
+
+    .preview-canvas { margin-bottom: 4px; }
+    .panel--hold .preview-canvas { height: 44px; }
+    .panel--next .next-main { height: 44px; }
+    .panel--next .next-sub { display: none; }   /* save vertical space */
+
+    .stat-row { padding: 2px 0; border-bottom-color: var(--peri-grey-10); }
+    .stat-label { font-size: 9px; letter-spacing: 0.06em; }
+    .stat-val { font-size: 13px; font-weight: 700; }
+
+    /* BOARD — direct grid item, sized via aspect-ratio.
+       The grid cell is `minmax(0, 1fr)` tall — board fits inside both
+       the cell height AND the column width whichever is smaller. */
+    .board-wrap {
+      grid-area: board;
+      max-width: 100%;
+      max-height: 100%;
+      aspect-ratio: 320 / 612;   /* canvas 300×600 + padding 20×12 */
+      justify-self: center;
+      align-self: center;
+      display: block;
+      line-height: 0;
+    }
+    #board {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* TOUCH PAD — bottom */
+    .mobile-controls {
+      grid-area: touch;
+      display: block;
+      width: 100%;
+    }
+    .mobile-controls .pad {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+      margin-bottom: 5px;
+    }
+    .mobile-controls .pad.row3 { grid-template-columns: 1fr 1fr 1fr; }
+    .mobile-controls button {
+      background: var(--peri-white);
+      border: 1px solid var(--peri-grey-30);
+      color: var(--peri-ink);
+      padding: 12px 0;
+      border-radius: var(--peri-radius);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+      font-family: var(--peri-font-body);
+      min-height: 42px;
+    }
+    .mobile-controls button:active {
+      background: var(--peri-yellow);
+      border-color: var(--peri-ink);
+    }
+
+    /* Quiz / Master modals — mobile compact */
+    .quiz-modal { padding: 14px; }
+    .quiz-question { font-size: 13px; }
+    .quiz-option { font-size: 12px; padding: 10px 12px; }
+    .master-title { font-size: 24px; }
+    .master-cert { padding: 14px; }
+
+    /* Overlay scales with board */
+    .overlay { padding: 16px; }
+    .overlay-bracket { top: 14px; left: 14px; width: 36px; height: 36px; border-width: 6px; }
+    .overlay h2 { font-size: 30px; }
+    .overlay p  { font-size: 11px; margin-bottom: 16px; }
+    .final-stats { gap: 16px; margin-bottom: 16px; }
+    .final-stats .v { font-size: 24px; }
+    .final-stats .l { font-size: 8px; }
+    .peri-btn { padding: 10px 20px; font-size: 11px; }
+  }
+
+  /* Very narrow phones (≤360px) — extra compression */
+  @media (max-width: 360px) {
+    .title-text { font-size: 15px; }
+    .peri-logo  { height: 18px; }
+    .stat-val { font-size: 12px; }
+    .mobile-controls button { font-size: 13px; padding: 10px 0; min-height: 38px; }
+  }
+
+  /* Landscape phones — compact header, board centered */
+  @media (max-width: 900px) and (orientation: landscape) and (max-height: 500px) {
+    .stage {
+      grid-template-areas:
+        "title title title title"
+        "hold  board board next"
+        "touch touch touch touch";
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      grid-template-columns: 1fr 0.5fr 0.5fr 1fr;
+    }
+    .panel--stats { display: none; }
+    /* board-wrap already has grid-area:board from main mobile rule */
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage">
+    <!-- LEFT: HOLD + STATS -->
+    <div class="left-col">
+      <div class="panel panel--bracket panel--hold">
+        <div class="panel-eyebrow">Hold</div>
+        <canvas id="hold" class="preview-canvas" width="160" height="80"></canvas>
+      </div>
+      <div class="panel panel--bracket panel--stats" style="margin-top:12px;">
+        <div class="panel-eyebrow">Stats</div>
+        <div class="stat-row">
+          <span class="stat-label">Score</span>
+          <span class="stat-val stat-val--accent" id="score">0</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Level</span>
+          <span class="stat-val" id="level">1</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Lines</span>
+          <span class="stat-val" id="lines">0</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Best</span>
+          <span class="stat-val" id="best">0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- CENTER: TITLE + BOARD -->
+    <div class="center-col">
+      <div class="title-block">
+        <div class="title-row">
+          <svg class="peri-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 85.04 44.03" aria-label="PERI">
+            <polygon fill="#FFC300" points="78.5,44.03 0,44.03 0,6.56 6.54,0 6.54,37.47 85.04,37.47 "/>
+            <path fill="#DC0032" d="M24.71,12.52c0,2.44-1.8,3.12-2.82,3.14c-1.04,0.01-2.18,0-2.18,0V9.38c0,0,1.09,0.01,2.18,0.01 C22.75,9.4,24.71,9.98,24.71,12.52 M30.28,9.85c-0.98-3.3-2.57-4.43-3.97-5.18c-1.41-0.74-4.17-1.37-6.62-1.37h-6.55v28.21h6.55 l0-9.76c0,0,0.77,0,2.04-0.11c1.92-0.18,4.09-0.65,6.06-2.08c1.37-0.99,2.07-2.41,2.53-4.19C30.65,14.05,30.78,11.53,30.28,9.85"/>
+            <polygon fill="#DC0032" points="32.75,3.3 46.92,3.3 46.92,8.94 39.51,8.94 39.51,14.8 46.92,14.8 46.92,20.23 39.51,20.23 39.51,26.09 46.92,26.09 46.92,31.51 32.75,31.51 "/>
+            <path fill="#DC0032" d="M61.7,12.52c0,2.44-1.79,3.12-2.81,3.14c-1.03,0.01-2.18,0-2.18,0V9.38c0,0,1.09,0.01,2.18,0.01 C59.75,9.4,61.7,9.98,61.7,12.52 M67.3,15.39c0.33-1.33,0.47-3.84-0.03-5.52c-0.97-3.3-2.56-4.43-3.96-5.18 c-1.4-0.74-4.17-1.38-6.61-1.38h-6.53v28.21h6.53v-9.76h0.54l5.55,9.76h7.18l-6.27-11.26c0,0,0.72-0.42,1.07-0.68 C66.14,18.58,66.85,17.16,67.3,15.39"/>
+            <rect fill="#DC0032" x="71.97" y="3.3" width="6.51" height="28.21"/>
+          </svg>
+          <div>
+            <div class="title-eyebrow">PERI Edition · 2026</div>
+            <div class="title-text">TET<em>RIS</em></div>
+          </div>
+        </div>
+      </div>
+      <div class="board-wrap">
+        <canvas id="board" width="300" height="600"></canvas>
+
+        <!-- QUIZ MODAL (level-up gate) -->
+        <div class="quiz-modal hidden" id="quiz-modal">
+          <div class="quiz-bracket"></div>
+          <div class="quiz-eyebrow">Level <span class="lvl" id="quiz-level">1 → 2</span> · Quiz</div>
+          <div class="quiz-title">PERI <em>지식</em> 테스트</div>
+          <div class="quiz-question" id="quiz-question">…</div>
+          <div class="quiz-options" id="quiz-options"></div>
+          <div class="quiz-feedback" id="quiz-feedback"></div>
+        </div>
+
+        <!-- MASTER CERTIFICATION (Level 5 clear) -->
+        <div class="master-modal hidden" id="master-modal">
+          <canvas id="fireworks"></canvas>
+          <div class="master-content">
+            <div class="master-eyebrow">★ Congratulations ★</div>
+            <div class="master-title">PERI <span class="star">제품</span> 마스터</div>
+            <div class="master-subtitle">Certified by PERI Korea · 2026</div>
+            <div class="master-cert">
+              <div class="master-cert-label">Certificate of Mastery</div>
+              <div class="master-cert-name" id="master-name">PERI Champion</div>
+              <div class="master-cert-text">
+                PERI Group의 <strong>전 제품 라인업</strong>과 핵심 기술,<br>
+                한국 시장 적용 사례를 통달한<br>
+                진정한 <strong>PERI 제품 마스터</strong>로 인정합니다.
+              </div>
+              <div class="master-cert-stamp">PERI Korea</div>
+            </div>
+            <button class="peri-btn peri-btn--primary" id="master-btn">Continue</button>
+          </div>
+        </div>
+
+        <div class="overlay" id="overlay">
+          <div class="overlay-bracket"></div>
+          <h2 id="ov-title">READY?</h2>
+          <p id="ov-sub">Press <strong>ENTER</strong> to start</p>
+          <div class="final-stats hidden" id="final-stats">
+            <div class="item"><div class="v" id="f-score">0</div><div class="l">Score</div></div>
+            <div class="item"><div class="v" id="f-lines">0</div><div class="l">Lines</div></div>
+            <div class="item"><div class="v" id="f-level">1</div><div class="l">Level</div></div>
+          </div>
+          <div class="btn-row">
+            <button class="peri-btn peri-btn--primary" id="start-btn">Start</button>
+            <button class="peri-btn peri-btn--ghost hidden" id="quit-btn">Quit</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: NEXT + CONTROLS -->
+    <div class="right-col">
+      <div class="panel panel--bracket panel--next">
+        <div class="panel-eyebrow">Next</div>
+        <canvas class="preview-canvas next-main" id="next1" width="200" height="80"></canvas>
+        <canvas class="preview-canvas next-sub" id="next2" width="200" height="60"></canvas>
+        <canvas class="preview-canvas next-sub" id="next3" width="200" height="60"></canvas>
+      </div>
+      <div class="panel panel--bracket panel--controls" style="margin-top:12px;">
+        <div class="panel-eyebrow">Control</div>
+        <div class="controls">
+          <div class="row"><span>Move</span><span><span class="key">←</span><span class="key">→</span></span></div>
+          <div class="row"><span>Soft Drop ×12</span><span class="key">↓</span></div>
+          <div class="row"><span>Rotate</span><span><span class="key">SPACE</span><span class="key">↑</span></span></div>
+          <div class="row"><span>Rotate ↺</span><span class="key">Z</span></div>
+          <div class="row"><span>Hard Drop</span><span class="key">⇧</span></div>
+          <div class="row"><span>Hold</span><span class="key">C</span></div>
+          <div class="row"><span>Pause</span><span><span class="key">P</span><span class="key">ESC</span></span></div>
+        </div>
+        <div class="toggles">
+          <button class="toggle-btn on" id="t-bgm">BGM</button>
+          <button class="toggle-btn on" id="t-sfx">SFX</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MOBILE -->
+    <div class="mobile-controls">
+      <div class="pad">
+        <button data-act="hold">Hold</button>
+        <button data-act="left">◀</button>
+        <button data-act="rotate">⟳</button>
+        <button data-act="right">▶</button>
+        <button data-act="hard">⤓</button>
+      </div>
+      <div class="pad row3">
+        <button data-act="rotateccw">⟲</button>
+        <button data-act="down">▼</button>
+        <button data-act="pause">II</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* ============================================================
+   CONSTANTS
+   ============================================================ */
+const COLS = 10;
+const ROWS = 20;
+const CELL = 30;
+const PREVIEW_CELL = 18;
+
+const SHAPES = {
+  I: [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],
+  O: [[1,1],[1,1]],
+  T: [[0,1,0],[1,1,1],[0,0,0]],
+  S: [[0,1,1],[1,1,0],[0,0,0]],
+  Z: [[1,1,0],[0,1,1],[0,0,0]],
+  J: [[1,0,0],[1,1,1],[0,0,0]],
+  L: [[0,0,1],[1,1,1],[0,0,0]],
+};
+const TYPES = ['I','O','T','S','Z','J','L'];
+
+/* PERI Brand Palette — Red/Yellow signature + grey-tonal companions */
+const COLORS = {
+  I: '#DC0032',  /* PERI Red — signature */
+  O: '#FFC300',  /* PERI Yellow — signature */
+  T: '#333333',  /* Grey-100 — ink */
+  S: '#FF8C00',  /* Warm orange — yellow shift */
+  Z: '#8B0020',  /* Wine — deep red */
+  J: '#7F7F7F',  /* Grey-60 — neutral */
+  L: '#FF6B35',  /* Coral — warm contrast */
+  X: '#FFC300',  /* PERI Yellow — letter obstacle */
+};
+
+const KICKS_JLSTZ = {
+  '0R':[[0,0],[-1,0],[-1,-1],[0,2],[-1,2]],
+  'R0':[[0,0],[1,0],[1,1],[0,-2],[1,-2]],
+  'R2':[[0,0],[1,0],[1,1],[0,-2],[1,-2]],
+  '2R':[[0,0],[-1,0],[-1,-1],[0,2],[-1,2]],
+  '2L':[[0,0],[1,0],[1,-1],[0,2],[1,2]],
+  'L2':[[0,0],[-1,0],[-1,1],[0,-2],[-1,-2]],
+  'L0':[[0,0],[-1,0],[-1,1],[0,-2],[-1,-2]],
+  '0L':[[0,0],[1,0],[1,-1],[0,2],[1,2]],
+};
+const KICKS_I = {
+  '0R':[[0,0],[-2,0],[1,0],[-2,1],[1,-2]],
+  'R0':[[0,0],[2,0],[-1,0],[2,-1],[-1,2]],
+  'R2':[[0,0],[-1,0],[2,0],[-1,-2],[2,1]],
+  '2R':[[0,0],[1,0],[-2,0],[1,2],[-2,-1]],
+  '2L':[[0,0],[2,0],[-1,0],[2,-1],[-1,2]],
+  'L2':[[0,0],[-2,0],[1,0],[-2,1],[1,-2]],
+  'L0':[[0,0],[1,0],[-2,0],[1,2],[-2,-1]],
+  '0L':[[0,0],[-1,0],[2,0],[-1,-2],[2,1]],
+};
+const ROT_NAMES = ['0','R','2','L'];
+const LINE_SCORE = [0, 100, 300, 500, 800];
+
+/* ============================================================
+   PERI PRODUCT QUIZZES — level-up knowledge gate
+   Source: peri-knowledge skill + perikorea.com
+   ============================================================ */
+const SCORE_PER_LEVEL = 5000;
+const MAX_LEVEL = 5;
+const QUIZZES = {
+  1: [
+    { q: "PERI Group이 설립된 연도는?", o: ["1969년", "1985년", "1994년", "2001년"], c: 0 },
+    { q: "PERI Korea의 본사 위치는?", o: ["서울 강남", "경기도 화성", "인천 송도", "부산 해운대"], c: 1 },
+    { q: "PERI Group의 본사 국가는?", o: ["스위스", "오스트리아", "독일", "이탈리아"], c: 2 },
+    { q: "PERI의 주력 사업 분야가 아닌 것은?", o: ["거푸집(Formwork)", "비계(Scaffolding)", "엔지니어링", "철근 제조"], c: 3 },
+  ],
+  2: [
+    { q: "PERI의 한쪽 타이(Single-sided Tie) 벽체 거푸집은?", o: ["MAXIMO", "TRIO", "HANDSET", "DUO"], c: 0 },
+    { q: "PERI의 원형 벽체 거푸집 시스템은?", o: ["QUATTRO", "RUNDFLEX", "VARIO", "DUO"], c: 1 },
+    { q: "크레인 없이 25kg 이하로 지하·리모델링 현장에 쓰이는 거푸집은?", o: ["MAXIMO", "TRIO", "HANDSET Alpha", "VARIO GT24"], c: 2 },
+    { q: "TRIO 거푸집의 최대 콘크리트 압력 사양은?", o: ["40kN/m²", "60kN/m²", "70kN/m²", "80kN/m²"], c: 3 },
+  ],
+  3: [
+    { q: "ALPHADECK 슬래브 거푸집의 핵심 부품 수는?", o: ["3개 (패널·드롭헤드·프롭)", "5개", "7개", "10개"], c: 0 },
+    { q: "VARIO Column이 한국에서 시공한 프로젝트 수는?", o: ["3개", "6개", "12개", "20개"], c: 1 },
+    { q: "PERI 알루미늄 슬래브 거푸집은?", o: ["GRIDFLEX", "MULTIFLEX", "SKYDECK", "SKYTABLE"], c: 2 },
+    { q: "ALPHADECK 1개 프롭이 지지하는 면적은?", o: ["0.5m²", "1.2m²", "2.0m²", "2.88m²"], c: 3 },
+  ],
+  4: [
+    { q: "골조+마감 동시시공으로 50% 공기단축이 가능한 PERI 시스템은?", o: ["RCS-P", "RCS MAX", "ACS", "SCS"], c: 0 },
+    { q: "RCS MAX의 핵심 특징이 아닌 것은?", o: ["다층 동시 인양", "수동 조작", "무선 리모컨", "자동 안전장치"], c: 1 },
+    { q: "교량/터널용 PERI 엔지니어링 키트 시스템은?", o: ["PERI UP", "VARIOKIT", "MULTIFLEX", "SKYDECK"], c: 1 },
+    { q: "RCS MAX가 적용된 한국 대표 프로젝트는?", o: ["롯데월드타워", "인천 더삼 (POSCO E&C)", "현대 GBC", "서울 N타워"], c: 1 },
+  ],
+  5: [
+    { q: "PERI 3D 프린팅 시스템 BOD2로 1m² 벽체를 만드는 시간은?", o: ["5분", "30분", "2시간", "12시간"], c: 0 },
+    { q: "PERI Korea의 CEO 이름은?", o: ["김철수", "남선우", "Schwörer", "박민수"], c: 1 },
+    { q: "PERI Group의 글로벌 직원 수는?", o: ["~3,000명", "~5,500명", "~9,500명", "~15,000명"], c: 2 },
+    { q: "독일 최초 3D 프린팅 다가구 주택을 시공한 연도는?", o: ["2018", "2019", "2020", "2021"], c: 3 },
+  ],
+};
+
+/* PERI letter obstacle patterns (1=block) */
+const LETTERS = {
+  P: [[1,1,1,0],[1,0,0,1],[1,1,1,0],[1,0,0,0],[1,0,0,0]],
+  E: [[1,1,1,1],[1,0,0,0],[1,1,1,0],[1,0,0,0],[1,1,1,1]],
+  R: [[1,1,1,0],[1,0,0,1],[1,1,1,0],[1,0,1,0],[1,0,0,1]],
+  I: [[1,1,1],[0,1,0],[0,1,0],[0,1,0],[1,1,1]],
+};
+/* Each level-up adds one PERI letter obstacle in board middle */
+const OBSTACLE_LETTERS_BY_LEVEL = { 2:'P', 3:'E', 4:'R', 5:'I' };
+
+/* ============================================================
+   DOM
+   ============================================================ */
+const boardCanvas = document.getElementById('board');
+const ctx = boardCanvas.getContext('2d');
+const holdCanvas = document.getElementById('hold');
+const hctx = holdCanvas.getContext('2d');
+const nextCanvases = [
+  document.getElementById('next1'),
+  document.getElementById('next2'),
+  document.getElementById('next3'),
+].map(c => ({ ctx: c.getContext('2d'), w: c.width, h: c.height }));
+const scoreEl = document.getElementById('score');
+const levelEl = document.getElementById('level');
+const linesEl = document.getElementById('lines');
+const bestEl = document.getElementById('best');
+const overlay = document.getElementById('overlay');
+const ovTitle = document.getElementById('ov-title');
+const ovSub = document.getElementById('ov-sub');
+const finalStats = document.getElementById('final-stats');
+const fScore = document.getElementById('f-score');
+const fLines = document.getElementById('f-lines');
+const fLevel = document.getElementById('f-level');
+const startBtn = document.getElementById('start-btn');
+const quitBtn = document.getElementById('quit-btn');
+const tBgm = document.getElementById('t-bgm');
+const tSfx = document.getElementById('t-sfx');
+
+/* ============================================================
+   STATE
+   ============================================================ */
+let board, current, hold, holdUsed, bag, queue;
+let score = 0, level = 1, lines = 0;
+let best = 0;
+try { best = parseInt(localStorage.getItem('tetris-best') || '0', 10) || 0; } catch(e) {}
+let dropTimer = 0, dropInterval = 1000;
+let lastTime = 0;
+let gameState = 'idle';
+let bgmOn = true, sfxOn = true;
+let softDropHeld = false;
+const SOFT_DROP_FACTOR = 12; /* ↓ 키/버튼 홀드 시 12배 가속 (이전 4배의 3배) */
+const SOFT_DROP_FLOOR = 20;  /* ms — 최고 레벨에서도 컨트롤 가능한 최소 간격 */
+
+bestEl.textContent = best;
+
+/* ============================================================
+   PIECE OPS
+   ============================================================ */
+function newBag() {
+  const arr = [...TYPES];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+function nextType() {
+  if (!bag || bag.length === 0) bag = newBag();
+  return bag.shift();
+}
+function refillQueue() {
+  while (queue.length < 5) queue.push(nextType());
+}
+function spawnPiece(type) {
+  const t = type || nextType();
+  const shape = SHAPES[t].map(r => r.slice());
+  return {
+    type: t,
+    shape,
+    rot: 0,
+    x: Math.floor((COLS - shape[0].length) / 2),
+    y: t === 'I' ? -1 : 0,
+  };
+}
+function rotateMatrix(m, dir) {
+  const N = m.length;
+  const r = Array.from({length:N}, () => Array(N).fill(0));
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      if (dir > 0) r[x][N-1-y] = m[y][x];
+      else r[N-1-x][y] = m[y][x];
+    }
+  }
+  return r;
+}
+function collide(p, dx=0, dy=0, shape=null) {
+  const sh = shape || p.shape;
+  for (let y = 0; y < sh.length; y++) {
+    for (let x = 0; x < sh[y].length; x++) {
+      if (!sh[y][x]) continue;
+      const nx = p.x + x + dx;
+      const ny = p.y + y + dy;
+      if (nx < 0 || nx >= COLS || ny >= ROWS) return true;
+      if (ny >= 0 && board[ny][nx]) return true;
+    }
+  }
+  return false;
+}
+function tryRotate(dir) {
+  if (current.type === 'O') return;
+  const fromRot = current.rot;
+  const toRot = (fromRot + (dir > 0 ? 1 : 3)) % 4;
+  const newShape = rotateMatrix(current.shape, dir);
+  const kickKey = ROT_NAMES[fromRot] + ROT_NAMES[toRot];
+  const kicks = (current.type === 'I' ? KICKS_I : KICKS_JLSTZ)[kickKey] || [[0,0]];
+  for (const [kx, ky] of kicks) {
+    if (!collide(current, kx, ky, newShape)) {
+      current.shape = newShape;
+      current.rot = toRot;
+      current.x += kx;
+      current.y += ky;
+      sfx('rotate');
+      return;
+    }
+  }
+}
+function lockPiece() {
+  let topOut = false;
+  for (let y = 0; y < current.shape.length; y++) {
+    for (let x = 0; x < current.shape[y].length; x++) {
+      if (current.shape[y][x]) {
+        const nx = current.x + x, ny = current.y + y;
+        if (ny < 0) { topOut = true; continue; }
+        board[ny][nx] = current.type;
+      }
+    }
+  }
+  if (topOut) { gameOver(); return; }
+  const cleared = clearLines();
+  if (cleared > 0) {
+    score += LINE_SCORE[cleared] * level;
+    lines += cleared;
+    sfx(cleared === 4 ? 'tetris' : 'clear');
+  } else {
+    sfx('lock');
+  }
+  updateStats();
+  current = spawnPiece(queue.shift());
+  refillQueue();
+  holdUsed = false;
+  if (collide(current)) { gameOver(); return; }
+  /* Level-up gate: every 5000 points triggers a PERI quiz */
+  checkLevelUpGate();
+}
+
+/* ============================================================
+   LEVEL-UP GATE — quiz-required progression
+   ============================================================ */
+function checkLevelUpGate() {
+  if (level >= MAX_LEVEL) return;          /* already at master */
+  if (gameState !== 'playing') return;     /* don't trigger during quiz/pause */
+  const requiredScore = level * SCORE_PER_LEVEL;
+  if (score >= requiredScore) {
+    triggerQuiz(level);  /* quiz to advance from level → level+1 */
+  }
+}
+
+let currentQuiz = null;
+function triggerQuiz(fromLevel) {
+  gameState = 'quiz';
+  stopBGM();
+  const pool = QUIZZES[fromLevel] || QUIZZES[1];
+  currentQuiz = pool[Math.floor(Math.random() * pool.length)];
+  document.getElementById('quiz-level').textContent = `${fromLevel} → ${fromLevel + 1}`;
+  document.getElementById('quiz-question').textContent = currentQuiz.q;
+  const optsEl = document.getElementById('quiz-options');
+  optsEl.innerHTML = '';
+  const idxLabels = ['A','B','C','D'];
+  currentQuiz.o.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'quiz-option';
+    btn.innerHTML = `<span class="idx">${idxLabels[i]}</span>${opt}`;
+    btn.onclick = () => answerQuiz(i, btn);
+    optsEl.appendChild(btn);
+  });
+  document.getElementById('quiz-feedback').textContent = '';
+  document.getElementById('quiz-modal').classList.remove('hidden');
+  sfx('hold');
+}
+
+function answerQuiz(idx, btn) {
+  const optBtns = document.querySelectorAll('.quiz-option');
+  optBtns.forEach(b => b.classList.add('disabled'));
+  const correctIdx = currentQuiz.c;
+  const fb = document.getElementById('quiz-feedback');
+  if (idx === correctIdx) {
+    btn.classList.add('correct');
+    fb.innerHTML = '<strong style="color:var(--peri-ink);">정답입니다!</strong> 다음 레벨로 진행합니다.';
+    sfx('tetris');
+    setTimeout(() => {
+      level++;
+      dropInterval = Math.max(80, 1000 - (level - 1) * 200);
+      score += 500;  /* level-up bonus */
+      const obstacleLetter = OBSTACLE_LETTERS_BY_LEVEL[level];
+      if (obstacleLetter) placeLetterObstacle(obstacleLetter);
+      updateStats();
+      document.getElementById('quiz-modal').classList.add('hidden');
+      if (level >= MAX_LEVEL) {
+        showMaster();
+      } else {
+        gameState = 'playing';
+        if (bgmOn) startBGM();
+      }
+    }, 1400);
+  } else {
+    btn.classList.add('wrong');
+    optBtns[correctIdx].classList.add('correct');
+    fb.innerHTML = `<strong>오답!</strong> 정답: <strong>${currentQuiz.o[correctIdx]}</strong> · 다시 도전하세요.`;
+    sfx('gameover');
+    setTimeout(() => {
+      document.getElementById('quiz-modal').classList.add('hidden');
+      gameState = 'playing';
+      if (bgmOn) startBGM();
+    }, 2400);
+  }
+}
+
+/* ============================================================
+   PERI LETTER OBSTACLES — placed mid-board on level-up
+   ============================================================ */
+function placeLetterObstacle(letter) {
+  const pattern = LETTERS[letter];
+  if (!pattern) return;
+  const ph = pattern.length;
+  const pw = pattern[0].length;
+  const startRow = 8;  /* mid-board, leaves room above for play */
+  const startCol = Math.floor((COLS - pw) / 2);
+  for (let y = 0; y < ph; y++) {
+    for (let x = 0; x < pw; x++) {
+      if (pattern[y][x]) {
+        const ny = startRow + y, nx = startCol + x;
+        if (ny < ROWS && nx >= 0 && nx < COLS) {
+          board[ny][nx] = 'X';  /* PERI obstacle, yellow */
+        }
+      }
+    }
+  }
+}
+
+/* ============================================================
+   MASTER CERTIFICATION + FIREWORKS
+   ============================================================ */
+function showMaster() {
+  gameState = 'master';
+  stopBGM();
+  document.getElementById('master-name').textContent = `Score ${score.toLocaleString()}`;
+  document.getElementById('master-modal').classList.remove('hidden');
+  sfx('tetris');
+  setTimeout(() => sfx('levelup'), 200);
+  setTimeout(() => sfx('tetris'), 500);
+  startFireworks();
+}
+
+let fireworksRunning = false;
+let fwParticles = [];
+let fwBurstTimer = null;
+function startFireworks() {
+  const cv = document.getElementById('fireworks');
+  const wrap = cv.parentElement;
+  cv.width = wrap.clientWidth;
+  cv.height = wrap.clientHeight;
+  const fwCtx = cv.getContext('2d');
+  fireworksRunning = true;
+  fwParticles = [];
+
+  const colors = ['#DC0032', '#FFC300', '#FFFFFF', '#FF6B35', '#333333'];
+  const spawnBurst = () => {
+    if (!fireworksRunning) return;
+    const x = cv.width * (0.15 + Math.random() * 0.7);
+    const y = cv.height * (0.1 + Math.random() * 0.5);
+    const color = colors[Math.floor(Math.random() * colors.length)];
+    const count = 36 + Math.floor(Math.random() * 18);
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + Math.random() * 0.2;
+      const speed = 1.5 + Math.random() * 3.5;
+      fwParticles.push({
+        x, y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 70 + Math.random() * 50,
+        maxLife: 100,
+        color,
+        size: 1.5 + Math.random() * 2.5,
+      });
+    }
+  };
+  spawnBurst();
+  fwBurstTimer = setInterval(spawnBurst, 600);
+
+  const animate = () => {
+    if (!fireworksRunning) return;
+    fwCtx.fillStyle = 'rgba(255, 195, 0, 0.18)';
+    fwCtx.fillRect(0, 0, cv.width, cv.height);
+    fwParticles = fwParticles.filter(p => p.life > 0);
+    fwParticles.forEach(p => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.06;  /* gravity */
+      p.vx *= 0.99;  /* drag */
+      p.life--;
+      const alpha = Math.min(1, p.life / 40);
+      fwCtx.globalAlpha = alpha;
+      fwCtx.fillStyle = p.color;
+      fwCtx.fillRect(p.x - p.size/2, p.y - p.size/2, p.size, p.size);
+    });
+    fwCtx.globalAlpha = 1;
+    requestAnimationFrame(animate);
+  };
+  animate();
+}
+function stopFireworks() {
+  fireworksRunning = false;
+  if (fwBurstTimer) { clearInterval(fwBurstTimer); fwBurstTimer = null; }
+}
+function clearLines() {
+  let cleared = 0;
+  for (let y = ROWS - 1; y >= 0; y--) {
+    if (board[y].every(c => c !== 0)) {
+      board.splice(y, 1);
+      board.unshift(Array(COLS).fill(0));
+      cleared++;
+      y++;
+    }
+  }
+  return cleared;
+}
+function holdPiece() {
+  if (holdUsed) return;
+  if (!hold) {
+    hold = current.type;
+    current = spawnPiece(queue.shift());
+    refillQueue();
+  } else {
+    const tmp = hold;
+    hold = current.type;
+    current = spawnPiece(tmp);
+  }
+  holdUsed = true;
+  sfx('hold');
+}
+function hardDrop() {
+  let d = 0;
+  while (!collide(current, 0, 1)) { current.y++; d++; }
+  score += d * 2;
+  sfx('hard');
+  lockPiece();
+}
+function softDropOnce(byPlayer) {
+  if (!collide(current, 0, 1)) {
+    current.y++;
+    if (byPlayer) score += 1;
+    return true;
+  }
+  return false;
+}
+function ghostY() {
+  let y = current.y;
+  while (true) {
+    const probe = { ...current, y };
+    if (collide(probe, 0, 1)) return y;
+    y++;
+  }
+}
+
+/* ============================================================
+   DRAWING — flat blocks (PERI DNA: no gradients/shadows)
+   ============================================================ */
+function darken(hex, amt) {
+  const c = hex.replace('#','');
+  const r = Math.max(0, parseInt(c.substr(0,2),16) - amt*255);
+  const g = Math.max(0, parseInt(c.substr(2,2),16) - amt*255);
+  const b = Math.max(0, parseInt(c.substr(4,2),16) - amt*255);
+  return `rgb(${r|0},${g|0},${b|0})`;
+}
+function drawCell(c, x, y, color, ghost=false, cell=CELL) {
+  const px = x * cell, py = y * cell;
+  if (ghost) {
+    /* Ghost: outline only — no fill, no shadow */
+    c.fillStyle = 'rgba(220, 0, 50, 0.05)';
+    c.fillRect(px, py, cell, cell);
+    c.strokeStyle = color;
+    c.globalAlpha = 0.55;
+    c.lineWidth = 2;
+    c.setLineDash([3, 3]);
+    c.strokeRect(px+2, py+2, cell-4, cell-4);
+    c.setLineDash([]);
+    c.globalAlpha = 1;
+    return;
+  }
+  /* Solid flat fill */
+  c.fillStyle = color;
+  c.fillRect(px, py, cell, cell);
+  /* 1px ink hairline border for definition (no shadow/glow) */
+  c.strokeStyle = darken(color, 0.30);
+  c.lineWidth = 1;
+  c.strokeRect(px+0.5, py+0.5, cell-1, cell-1);
+  /* 1px inner highlight on top edge — not a gradient, just a hairline rule */
+  c.fillStyle = 'rgba(255,255,255,0.30)';
+  c.fillRect(px+1, py+1, cell-2, 1);
+}
+function drawWatermark() {
+  /* 보드 모눈 중앙에 흐릿한 회색 PERI 워터마크 (수직) */
+  ctx.save();
+  ctx.fillStyle = 'rgba(127, 127, 127, 0.13)';
+  ctx.font = '900 130px "Univers LT CYR", "Arial Black", Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.translate(boardCanvas.width / 2, boardCanvas.height / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillText('PERI', 0, 0);
+  ctx.restore();
+}
+function drawBoard() {
+  ctx.clearRect(0, 0, boardCanvas.width, boardCanvas.height);
+  drawWatermark();
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      if (board[y][x]) drawCell(ctx, x, y, COLORS[board[y][x]]);
+    }
+  }
+  if (current && gameState === 'playing') {
+    const gy = ghostY();
+    for (let y = 0; y < current.shape.length; y++) {
+      for (let x = 0; x < current.shape[y].length; x++) {
+        if (current.shape[y][x]) {
+          const nx = current.x + x, ny = gy + y;
+          if (ny >= 0) drawCell(ctx, nx, ny, COLORS[current.type], true);
+        }
+      }
+    }
+    for (let y = 0; y < current.shape.length; y++) {
+      for (let x = 0; x < current.shape[y].length; x++) {
+        if (current.shape[y][x]) {
+          const nx = current.x + x, ny = current.y + y;
+          if (ny >= 0) drawCell(ctx, nx, ny, COLORS[current.type]);
+        }
+      }
+    }
+  }
+}
+function drawPreview(c2, type, w, h) {
+  c2.clearRect(0, 0, w, h);
+  if (!type) return;
+  const sh = SHAPES[type];
+  let minX=99,maxX=-1,minY=99,maxY=-1;
+  for (let y=0;y<sh.length;y++) for (let x=0;x<sh[y].length;x++) if(sh[y][x]){
+    if(x<minX)minX=x; if(x>maxX)maxX=x;
+    if(y<minY)minY=y; if(y>maxY)maxY=y;
+  }
+  const pw = (maxX-minX+1) * PREVIEW_CELL;
+  const ph = (maxY-minY+1) * PREVIEW_CELL;
+  const ox = (w - pw) / 2;
+  const oy = (h - ph) / 2;
+  for (let y = minY; y <= maxY; y++) {
+    for (let x = minX; x <= maxX; x++) {
+      if (sh[y][x]) {
+        const px = ox + (x-minX) * PREVIEW_CELL;
+        const py = oy + (y-minY) * PREVIEW_CELL;
+        c2.fillStyle = COLORS[type];
+        c2.fillRect(px, py, PREVIEW_CELL, PREVIEW_CELL);
+        c2.strokeStyle = darken(COLORS[type], 0.30);
+        c2.lineWidth = 1;
+        c2.strokeRect(px+0.5, py+0.5, PREVIEW_CELL-1, PREVIEW_CELL-1);
+        c2.fillStyle = 'rgba(255,255,255,0.30)';
+        c2.fillRect(px+1, py+1, PREVIEW_CELL-2, 1);
+      }
+    }
+  }
+}
+function drawSidebars() {
+  drawPreview(hctx, hold, holdCanvas.width, holdCanvas.height);
+  for (let i = 0; i < 3; i++) {
+    drawPreview(nextCanvases[i].ctx, queue[i], nextCanvases[i].w, nextCanvases[i].h);
+  }
+}
+
+/* ============================================================
+   STATS
+   ============================================================ */
+function updateStats() {
+  scoreEl.textContent = score.toLocaleString();
+  levelEl.textContent = level;
+  linesEl.textContent = lines;
+  if (score > best) {
+    best = score;
+    bestEl.textContent = best;
+    try { localStorage.setItem('tetris-best', String(best)); } catch(e) {}
+  }
+}
+
+/* ============================================================
+   GAME LOOP
+   ============================================================ */
+function loop(ts) {
+  const dt = ts - lastTime;
+  lastTime = ts;
+  if (gameState === 'playing') {
+    dropTimer += dt;
+    /* ↓ 홀드 시 현재 중력의 12배 속도 */
+    const interval = softDropHeld
+      ? Math.max(SOFT_DROP_FLOOR, dropInterval / SOFT_DROP_FACTOR)
+      : dropInterval;
+    if (dropTimer >= interval) {
+      if (!softDropOnce(softDropHeld)) lockPiece();
+      dropTimer = 0;
+    }
+  }
+  drawBoard();
+  drawSidebars();
+  requestAnimationFrame(loop);
+}
+
+/* ============================================================
+   START / OVER / PAUSE / QUIT
+   ============================================================ */
+function startGame() {
+  ensureAudio();
+  stopFireworks();
+  document.getElementById('quiz-modal').classList.add('hidden');
+  document.getElementById('master-modal').classList.add('hidden');
+  board = Array.from({length: ROWS}, () => Array(COLS).fill(0));
+  score = 0; level = 1; lines = 0;
+  dropInterval = 1000; dropTimer = 0;
+  bag = newBag(); queue = []; refillQueue();
+  hold = null; holdUsed = false;
+  current = spawnPiece(queue.shift()); refillQueue();
+  gameState = 'playing';
+  overlay.classList.add('hidden');
+  finalStats.classList.add('hidden');
+  updateStats();
+  if (bgmOn) startBGM();
+}
+function gameOver() {
+  gameState = 'over';
+  softDropHeld = false;
+  stopFireworks();
+  document.getElementById('quiz-modal').classList.add('hidden');
+  document.getElementById('master-modal').classList.add('hidden');
+  ovTitle.innerHTML = 'GAME <em>OVER</em>';
+  ovSub.innerHTML = (best === score && score > 0)
+    ? '<strong>★ NEW BEST!</strong>'
+    : 'Press <strong>ENTER</strong> to play again';
+  fScore.textContent = score.toLocaleString();
+  fLines.textContent = lines;
+  fLevel.textContent = level;
+  finalStats.classList.remove('hidden');
+  startBtn.textContent = 'Play Again';
+  quitBtn.classList.add('hidden');
+  overlay.classList.remove('hidden');
+  stopBGM();
+  sfx('gameover');
+}
+function pauseToggle() {
+  if (gameState === 'playing') {
+    gameState = 'paused';
+    softDropHeld = false;
+    ovTitle.textContent = 'PAUSED';
+    ovSub.innerHTML = 'Press <strong>P</strong> or <strong>ESC</strong> to resume';
+    finalStats.classList.add('hidden');
+    startBtn.textContent = 'Resume';
+    quitBtn.classList.remove('hidden');
+    overlay.classList.remove('hidden');
+    stopBGM();
+  } else if (gameState === 'paused') {
+    gameState = 'playing';
+    quitBtn.classList.add('hidden');
+    overlay.classList.add('hidden');
+    if (bgmOn) startBGM();
+  }
+}
+function quitGame() {
+  gameState = 'idle';
+  softDropHeld = false;
+  stopFireworks();
+  document.getElementById('quiz-modal').classList.add('hidden');
+  document.getElementById('master-modal').classList.add('hidden');
+  board = Array.from({length: ROWS}, () => Array(COLS).fill(0));
+  hold = null;
+  current = null;
+  score = 0; level = 1; lines = 0;
+  dropTimer = 0;
+  bag = newBag(); queue = []; refillQueue();
+  updateStats();
+  ovTitle.textContent = 'READY?';
+  ovSub.innerHTML = 'Press <strong>ENTER</strong> to start';
+  finalStats.classList.add('hidden');
+  startBtn.textContent = 'Start';
+  quitBtn.classList.add('hidden');
+  overlay.classList.remove('hidden');
+  stopBGM();
+  drawBoard();
+  drawSidebars();
+}
+
+/* ============================================================
+   INPUT
+   ============================================================ */
+function action(act) {
+  if (gameState !== 'playing') {
+    if (act === 'pause') pauseToggle();
+    return;
+  }
+  switch (act) {
+    case 'left':  if (!collide(current,-1,0)) { current.x--; sfx('move'); } break;
+    case 'right': if (!collide(current, 1,0)) { current.x++; sfx('move'); } break;
+    case 'down':  softDropOnce(true); break;
+    case 'rotate': tryRotate(1); break;
+    case 'rotateccw': tryRotate(-1); break;
+    case 'hard':  hardDrop(); break;
+    case 'hold':  holdPiece(); break;
+    case 'pause': pauseToggle(); break;
+  }
+}
+
+document.addEventListener('keydown', e => {
+  if ((gameState === 'idle' || gameState === 'over') && e.key === 'Enter') {
+    e.preventDefault(); startGame(); return;
+  }
+  if (gameState === 'paused' && e.key === 'Enter') {
+    e.preventDefault(); pauseToggle(); return;
+  }
+  if (e.repeat && !['ArrowLeft','ArrowRight'].includes(e.key)) return;
+  switch (e.key) {
+    case 'ArrowLeft':  e.preventDefault(); action('left'); break;
+    case 'ArrowRight': e.preventDefault(); action('right'); break;
+    case 'ArrowDown':
+      e.preventDefault();
+      if (!softDropHeld) {
+        softDropHeld = true;
+        action('down');
+        dropTimer = 0;
+      }
+      break;
+    case 'ArrowUp':
+    case 'x': case 'X':
+    case ' ': e.preventDefault(); if(!e.repeat) action('rotate'); break;
+    case 'z': case 'Z': e.preventDefault(); if(!e.repeat) action('rotateccw'); break;
+    case 'Shift': e.preventDefault(); if(!e.repeat) action('hard'); break;
+    case 'c': case 'C': e.preventDefault(); if(!e.repeat) action('hold'); break;
+    case 'p': case 'P':
+    case 'Escape': e.preventDefault(); if(!e.repeat) action('pause'); break;
+  }
+});
+document.addEventListener('keyup', e => {
+  if (e.key === 'ArrowDown') softDropHeld = false;
+});
+window.addEventListener('blur', () => { softDropHeld = false; });
+
+document.querySelectorAll('.mobile-controls button').forEach(b => {
+  const act = b.dataset.act;
+  if (act === 'down') {
+    const startHold = (e) => {
+      e.preventDefault(); ensureAudio();
+      if (!softDropHeld) {
+        softDropHeld = true;
+        action('down');
+        dropTimer = 0;
+      }
+    };
+    const endHold = (e) => { if (e) e.preventDefault(); softDropHeld = false; };
+    b.addEventListener('touchstart', startHold, { passive: false });
+    b.addEventListener('touchend', endHold, { passive: false });
+    b.addEventListener('touchcancel', endHold, { passive: false });
+    b.addEventListener('mousedown', startHold);
+    b.addEventListener('mouseup', endHold);
+    b.addEventListener('mouseleave', endHold);
+  } else {
+    const trigger = (e) => { e.preventDefault(); ensureAudio(); action(act); };
+    b.addEventListener('touchstart', trigger, { passive: false });
+    b.addEventListener('click', trigger);
+  }
+});
+
+startBtn.addEventListener('click', () => {
+  ensureAudio();
+  if (gameState === 'paused') pauseToggle();
+  else startGame();
+});
+quitBtn.addEventListener('click', () => { quitGame(); });
+
+document.getElementById('master-btn').addEventListener('click', () => {
+  stopFireworks();
+  document.getElementById('master-modal').classList.add('hidden');
+  gameState = 'over';
+  /* Show final game over screen with master glory */
+  ovTitle.innerHTML = '★ MASTER ★';
+  ovSub.innerHTML = '<strong>PERI 제품 마스터 인증 완료!</strong><br>새 게임을 시작하려면 ENTER';
+  fScore.textContent = score.toLocaleString();
+  fLines.textContent = lines;
+  fLevel.textContent = level;
+  finalStats.classList.remove('hidden');
+  startBtn.textContent = 'Play Again';
+  quitBtn.classList.add('hidden');
+  overlay.classList.remove('hidden');
+});
+
+tBgm.addEventListener('click', () => {
+  bgmOn = !bgmOn;
+  tBgm.classList.toggle('on', bgmOn);
+  if (bgmOn && gameState === 'playing') startBGM();
+  else stopBGM();
+});
+tSfx.addEventListener('click', () => {
+  sfxOn = !sfxOn;
+  tSfx.classList.toggle('on', sfxOn);
+});
+
+/* ============================================================
+   AUDIO
+   ============================================================ */
+let audioCtx = null;
+function ensureAudio() {
+  if (!audioCtx) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+    catch(e) {}
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+function sfx(type) {
+  if (!sfxOn || !audioCtx) return;
+  const t = audioCtx.currentTime;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.connect(g); g.connect(audioCtx.destination);
+  let freq = 440, dur = 0.06, type2 = 'square', vol = 0.06;
+  switch (type) {
+    case 'move':  freq = 200; dur = 0.03; vol = 0.04; break;
+    case 'rotate':freq = 440; dur = 0.05; vol = 0.05; break;
+    case 'lock':  freq = 130; dur = 0.08; type2 = 'triangle'; vol = 0.06; break;
+    case 'hold':  freq = 660; dur = 0.06; type2 = 'sine'; vol = 0.06; break;
+    case 'hard':  freq = 80;  dur = 0.10; type2 = 'sawtooth'; vol = 0.08; break;
+    case 'clear': freq = 880; dur = 0.18; type2 = 'sine'; vol = 0.10; break;
+    case 'tetris':freq = 1320;dur = 0.30; type2 = 'square'; vol = 0.12; break;
+    case 'levelup':freq= 1200;dur = 0.40; type2 = 'sine'; vol = 0.10; break;
+    case 'gameover':freq=200; dur = 0.50; type2 = 'sawtooth'; vol = 0.10; break;
+  }
+  o.type = type2;
+  o.frequency.setValueAtTime(freq, t);
+  if (type === 'tetris' || type === 'levelup' || type === 'clear') {
+    o.frequency.exponentialRampToValueAtTime(freq * 1.5, t + dur * 0.5);
+  }
+  if (type === 'gameover') {
+    o.frequency.exponentialRampToValueAtTime(60, t + dur);
+  }
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.start(t);
+  o.stop(t + dur);
+}
+
+/* BGM (Korobeiniki - public domain) */
+let bgmTimer = null;
+let bgmStep = 0;
+const BGM = [
+  ['E5',1],['B4',0.5],['C5',0.5],['D5',1],['C5',0.5],['B4',0.5],
+  ['A4',1],['A4',0.5],['C5',0.5],['E5',1],['D5',0.5],['C5',0.5],
+  ['B4',1.5],['C5',0.5],['D5',1],['E5',1],
+  ['C5',1],['A4',1],['A4',1],['R',1],
+  ['D5',1.5],['F5',0.5],['A5',1],['G5',0.5],['F5',0.5],
+  ['E5',1.5],['C5',0.5],['E5',1],['D5',0.5],['C5',0.5],
+  ['B4',1],['B4',0.5],['C5',0.5],['D5',1],['E5',1],
+  ['C5',1],['A4',1],['A4',1],['R',1],
+];
+const NOTE_FREQ = {
+  'A4':440.00,'B4':493.88,'C5':523.25,'D5':587.33,'E5':659.25,
+  'F5':698.46,'G5':783.99,'A5':880.00,'R':0
+};
+function startBGM() {
+  if (!bgmOn || !audioCtx) return;
+  stopBGM();
+  bgmStep = 0;
+  const tempo = 0.18;
+  const playNext = () => {
+    if (!bgmOn || gameState !== 'playing' || !audioCtx) { bgmTimer = null; return; }
+    const [n, b] = BGM[bgmStep % BGM.length];
+    bgmStep++;
+    const dur = b * tempo;
+    if (n !== 'R') {
+      const t = audioCtx.currentTime;
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.connect(g); g.connect(audioCtx.destination);
+      o.type = 'square';
+      o.frequency.value = NOTE_FREQ[n];
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.04, t + 0.01);
+      g.gain.linearRampToValueAtTime(0.035, t + dur * 0.85);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.start(t);
+      o.stop(t + dur + 0.05);
+    }
+    bgmTimer = setTimeout(playNext, dur * 1000);
+  };
+  playNext();
+}
+function stopBGM() {
+  if (bgmTimer) { clearTimeout(bgmTimer); bgmTimer = null; }
+}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+function init() {
+  board = Array.from({length: ROWS}, () => Array(COLS).fill(0));
+  queue = []; bag = newBag(); refillQueue();
+  drawBoard();
+  drawSidebars();
+  requestAnimationFrame(loop);
+}
+init();
+
+/* ============================================================
+   PWA — Service Worker registration (offline support)
+   ============================================================ */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {/* offline OK */});
+  });
+}
+</script>
+</body>
+</html>
